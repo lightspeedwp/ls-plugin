@@ -256,14 +256,27 @@
 			button.addEventListener( 'click', toggle );
 		}
 
-		document.querySelectorAll( blockInputSelector ).forEach( ( input ) => {
-			input.addEventListener( 'change', ( event ) => {
-				const inputElement = event.currentTarget;
-				setModeFromInput(
-					inputElement.checked,
-					getVariationFromInput( inputElement )
-				);
+		document
+			.querySelectorAll( blockInputSelector )
+			.forEach( ( input, index ) => {
+				// The saved block markup uses one fixed id, so with several switchers on a
+				// page (header and footer) every label would point at the first input.
+				const uniqueId = 'ls-plugin-style-switcher-input-' + index;
+				const label = input.closest( 'label' );
+
+				input.id = uniqueId;
+
+				if ( label ) {
+					label.htmlFor = uniqueId;
+				}
+
+				input.addEventListener( 'change', ( event ) => {
+					const inputElement = event.currentTarget;
+					setModeFromInput(
+						inputElement.checked,
+						getVariationFromInput( inputElement )
+					);
+				} );
 			} );
-		} );
 	} );
 } )();
