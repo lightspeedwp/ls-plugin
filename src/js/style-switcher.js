@@ -42,7 +42,7 @@
 	function getPreference() {
 		try {
 			return window.localStorage.getItem( storageKey ) || defaultMode;
-		} catch ( error ) {
+		} catch {
 			return defaultMode;
 		}
 	}
@@ -54,7 +54,7 @@
 	function persist( mode ) {
 		try {
 			window.localStorage.setItem( storageKey, mode );
-		} catch ( error ) {
+		} catch {
 			// Continue with cookie fallback for server-side reading.
 		}
 
@@ -75,7 +75,7 @@
 				window.localStorage.getItem( variationStorageKey ) ||
 				defaultDarkStyleSlug
 			);
-		} catch ( error ) {
+		} catch {
 			return defaultDarkStyleSlug;
 		}
 	}
@@ -89,7 +89,7 @@
 
 		try {
 			window.localStorage.setItem( variationStorageKey, slug );
-		} catch ( error ) {
+		} catch {
 			// Continue with cookie fallback for server-side reading.
 		}
 

@@ -13,10 +13,10 @@ import { useSelect } from '@wordpress/data';
 /**
  * Edit component for the carousel slide block.
  *
- * @param {Object}   props               Block props.
- * @param {Object}   props.attributes    Block attributes.
- * @param {Function} props.setAttributes Function to set attributes.
- * @param {string}   props.clientId      Block client ID.
+ * @param {Object}                 props               Block props.
+ * @param {Object}                 props.attributes    Block attributes.
+ * @param {function(Object): void} props.setAttributes Function to set attributes.
+ * @param {string}                 props.clientId      Block client ID.
  * @return {Element} Element to render.
  */
 export default function Edit( { attributes, setAttributes, clientId } ) {

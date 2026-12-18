@@ -214,14 +214,14 @@
 						attributes,
 						setAttributes,
 						'inspector-custom-link-control'
-				  )
+					)
 				: null,
 			! href && ! linkDestination
 				? getLinkOptionsMenu(
 						setAttributes,
 						isInsideTermsQuery,
 						'inspector-link-options'
-				  )
+					)
 				: null,
 			linkDestination === 'post' || linkDestination === 'term'
 				? getSelectionPanel( attributes, setAttributes )

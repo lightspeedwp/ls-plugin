@@ -61,11 +61,11 @@ export default function Edit( { attributes, setAttributes } ) {
 								? __(
 										'Select which registered style variation should be used when dark mode is enabled.',
 										'ls-plugin'
-								  )
+									)
 								: __(
 										'No style variations found in the active theme styles directory.',
 										'ls-plugin'
-								  )
+									)
 						}
 						disabled={ ! availableStyles.length }
 					/>
