@@ -3,7 +3,7 @@
  * Plugin Name:       LightSpeed Site Plugin
  * Plugin URI:        https://lightspeedwp.agency/
  * Description:       LightSpeed Site Plugin provides custom blocks and site-specific functionality for the LightSpeed website, separate from theme responsibilities.
- * Version:           1.0.0
+ * Version:           1.0.1
  * Requires at least: 6.4
  * Requires PHP:      8.0
  * Author:            LightSpeed
@@ -22,10 +22,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Plugin constants.
-define( 'LS_PLUGIN_VERSION', '1.0.0' );
+define( 'LS_PLUGIN_VERSION', '1.0.1' );
 define( 'LS_PLUGIN_PLUGIN_FILE', __FILE__ );
 define( 'LS_PLUGIN_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'LS_PLUGIN_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
+
+// Start Sentry as early as possible so errors from plugins loaded after this one are captured.
+// Does nothing unless SENTRY_DSN is defined and the SDK is installed in vendor/.
+require_once LS_PLUGIN_PLUGIN_DIR . 'inc/class-sentry.php';
+LS_Plugin\Sentry::init();
 
 /**
  * Load the plugin text domain for translation.
@@ -58,6 +63,7 @@ function ls_plugin_init() {
 	require_once LS_PLUGIN_PLUGIN_DIR . 'inc/class-portfolio-terms.php';
 	require_once LS_PLUGIN_PLUGIN_DIR . 'inc/class-nav-ref-resolver.php';
 	require_once LS_PLUGIN_PLUGIN_DIR . 'inc/class-icons.php';
+	require_once LS_PLUGIN_PLUGIN_DIR . 'inc/class-analytics-events.php';
 
 	// 3rd Party
 	require_once LS_PLUGIN_PLUGIN_DIR . 'inc/class-ai-engine.php';
@@ -92,6 +98,9 @@ function ls_plugin_init() {
 
 	// Register the LightSpeed SVG icon collection (WordPress 7.1+).
 	new LS_Plugin\Icons();
+
+	// Send conversion and engagement events to Google Analytics 4 (via Site Kit's gtag).
+	new LS_Plugin\Analytics_Events();
 }
 add_action( 'plugins_loaded', 'ls_plugin_init' );
 

@@ -4,7 +4,7 @@ Tags: blocks, gutenberg, ls-plugin
 Requires at least: 6.4
 Tested up to: 7.0
 Requires PHP: 8.0
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,6 +21,12 @@ LightSpeed Site Plugin provides custom blocks and site-specific functionality fo
 3. See `docs/` for further usage notes.
 
 == Changelog ==
+
+= 1.0.1 =
+* Fixed: dark mode rendering as black and white. The Style Switcher now compiles `dark.json` with WordPress core, and every switcher on a page gets its own id.
+* New: Sentry error reporting and Google Analytics 4 event tracking.
+* Changed: Back to Top is always visible.
+* See CHANGELOG.md for the full list.
 
 = 1.0.0 =
 * Breaking: plugin classes are now namespaced under `LS_Plugin\`; the old `LS_Plugin_` class names and `class-ls-plugin-*.php` files are gone.

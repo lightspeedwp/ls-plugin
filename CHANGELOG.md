@@ -11,6 +11,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.1] - 2026-12-18
+
+### Added
+- Added Sentry error reporting (LSA-255). This plugin is now the single owner of the Sentry PHP SDK (`sentry/sentry`), so nothing is reported twice, and the theme needs no Sentry code: the plugin also tags events with the active theme (`theme` and `theme.version`, set on `after_setup_theme`), so switching the theme off never stops error reporting. The setup matches the Sentry module in `sd-enhancements-2026`, so agency sites report alike. `inc/class-sentry.php` starts Sentry from `ls-plugin.php` only when a `SENTRY_DSN` constant (for example in `wp-config.php`) or environment variable is set and the SDK is installed in `vendor/`; without both it does nothing, so local sites and CI are unaffected. The DSN is never stored in the repository. Events carry the environment (from `WP_ENVIRONMENT_TYPE`), the release `ls-plugin@<version>` and the tags `component: ls-plugin` and `plugin.version`. Minimal data is sent, using the SDK's `data_collection` settings: no user details or IP address, no request or response bodies, no cookies, no auth headers or nonces, no stack frame variables (function arguments), and no password, token, key, nonce or email values in the request URL, the query string or the `Referer` header. Notices and deprecations (`E_NOTICE`, `E_USER_NOTICE`, `E_DEPRECATED`, `E_USER_DEPRECATED`) are ignored. `composer.json` now sets `config.platform.php` to 8.0.30 so dependencies stay installable on the plugin's minimum PHP version. See [#32](https://github.com/lightspeedwp/ls-plugin/pull/32).
+- Added Google Analytics 4 event tracking, written in code and sent through the `gtag()` function Site Kit already loads (no Google Tag Manager). It sends `consultation_submit`, `contact_submit`, `website_brief_submit` and `newsletter_subscribe` when the matching Gravity Forms form is submitted, `consultation_cta_click` (with the CTA location) when a consultation CTA is clicked, and `portfolio_read` once per case-study view after about 30 seconds with the tab visible or half the page scrolled. No form field values are sent. Nothing is sent when `gtag()` is not available (for example for logged-in users, whom Site Kit does not track), and consent is left to Site Kit's consent mode settings. Forms are matched by title, so it works on every environment. Return `false` from the `ls_plugin_analytics_events_enabled` filter to switch it off. The events are listed in `docs/analytics-events.md`. See LSA-235 and [#33](https://github.com/lightspeedwp/ls-plugin/pull/33).
+
+### Changed
+- Changed Back to Top visibility to always display (removed scroll-threshold hide/show behaviour).
+
+### Fixed
+- Fixed dark mode rendering as black text on a white page. The Style Switcher printed `dark.json` references such as `var:preset|color|base` into its inline CSS, which browsers reject; the file is now compiled with WordPress core's theme.json engine into valid CSS, cached in a transient, and scoped to `html.dark-mode`. The ineffective cookie-based theme.json merge was removed, so dark mode is applied in the browser only and works with page caching. Switcher blocks also get a unique input id, so a header and a footer switcher no longer toggle each other. See LSA-186 and [#48](https://github.com/lightspeedwp/ls-plugin/pull/48).
+
+---
+
 ## [1.0.0] - 2026-11-02
 
 ### ⚠️ BREAKING CHANGES
