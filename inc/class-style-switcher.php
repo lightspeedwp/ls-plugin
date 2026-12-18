@@ -3,16 +3,18 @@
  * Style Switcher.
  *
  * Provides frontend user style switching (light/dark) without page reload.
- * Reads the active theme's dark.json style variation and merges its colour
- * tokens into theme.json when dark mode is active. Preference is persisted
- * in the user's browser via localStorage and mirrored to a cookie so PHP
- * can perform server-side rendering of the correct button label.
+ * Reads the active theme's dark.json style variation and compiles it with
+ * WordPress core's own theme.json engine (WP_Theme_JSON), so preset and custom
+ * token references resolve to valid CSS. Preference is persisted in the user's
+ * browser via localStorage and mirrored to a cookie so PHP can render the
+ * correct button label.
  *
  * Strategy:
- * 1. Outputs CSS custom properties from dark.json scoped to html/body.dark-mode.
+ * 1. Outputs the compiled dark.json CSS variables scoped to html/body.dark-mode.
  * 2. JavaScript applies dark-mode class to <html> immediately (prevents FOUC).
  * 3. On DOMContentLoaded the class is mirrored to <body> and the button is wired.
- * 4. wp_theme_json_data_theme merges dark colour tokens when cookie is set.
+ * The mode is applied client-side only, so full-page caching cannot serve the
+ * wrong mode to visitors.
  *
  * @package LS_Plugin
  * @since   1.0.0
@@ -43,7 +45,6 @@ class Style_Switcher {
 		add_action( 'init', array( $this, 'register_block' ) );
 		add_action( 'wp_head', array( $this, 'output_dark_mode_css' ), 1 );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_script' ) );
-		add_filter( 'wp_theme_json_data_theme', array( $this, 'merge_dark_mode_theme_json' ), 200 );
 	}
 
 	/**
@@ -89,56 +90,55 @@ class Style_Switcher {
 	}
 
 	/**
-	 * Generates CSS custom properties from the active theme's dark.json.
+	 * Generates the dark mode CSS from the active theme's dark.json.
 	 *
-	 * Outputs variables scoped to `html.dark-mode, body.dark-mode` so they are
-	 * available the moment the JS adds the class to <html>.
+	 * The file is compiled by WordPress core (WP_Theme_JSON), which resolves
+	 * `var:preset|…` / `var:custom|…` references into valid `var(--wp--…)` CSS.
+	 * Core emits the variables on `:root`; they are re-scoped to
+	 * `html.dark-mode, body.dark-mode` so they only apply when the class is set.
+	 * The result is cached in a transient keyed on the file, theme and WP version.
 	 *
 	 * @since 1.0.0
 	 *
 	 * @return string CSS string, or empty string if dark.json is unavailable.
 	 */
 	public function get_dark_mode_css() {
-		$dark_data = $this->get_dark_json_data();
-
-		$declarations = '';
-
-		if ( isset( $dark_data['settings']['color']['palette'] ) && is_array( $dark_data['settings']['color']['palette'] ) ) {
-			foreach ( $dark_data['settings']['color']['palette'] as $color ) {
-				if ( ! isset( $color['slug'] ) || ! isset( $color['color'] ) ) {
-					continue;
-				}
-
-				$declarations .= "\t" . '--wp--preset--color--' . sanitize_key( $color['slug'] ) . ': ' . sanitize_hex_color( $color['color'] ) . ";\n";
-			}
-		}
-
-		if ( isset( $dark_data['settings']['custom'] ) && is_array( $dark_data['settings']['custom'] ) ) {
-			$declarations .= $this->build_custom_css_variables( $dark_data['settings']['custom'] );
-		}
-
-		if ( empty( $declarations ) && ! isset( $dark_data['styles']['color'] ) ) {
+		if ( ! class_exists( '\WP_Theme_JSON' ) ) {
 			return '';
 		}
 
-		$css = '';
+		$path = $this->get_style_variation_file_path( $this->get_selected_style_variation_slug() );
 
-		if ( ! empty( $declarations ) ) {
-			$css .= 'html.dark-mode, body.dark-mode {' . "\n";
-			$css .= $declarations;
-			$css .= '}' . "\n";
+		if ( ! file_exists( $path ) ) {
+			return '';
 		}
 
-		if ( isset( $dark_data['styles']['color'] ) ) {
-			$css .= 'html.dark-mode, body.dark-mode {' . "\n";
-			if ( isset( $dark_data['styles']['color']['background'] ) ) {
-				$css .= "\t" . 'background-color: ' . $dark_data['styles']['color']['background'] . ";\n";
-			}
-			if ( isset( $dark_data['styles']['color']['text'] ) ) {
-				$css .= "\t" . 'color: ' . $dark_data['styles']['color']['text'] . ";\n";
-			}
-			$css .= '}' . "\n";
+		$cache_key = 'ls_plugin_dark_css_' . md5(
+			$path . '|' . filemtime( $path ) . '|' . get_stylesheet() . '|' . wp_get_theme()->get( 'Version' ) . '|' . get_bloginfo( 'version' )
+		);
+		$cached    = get_transient( $cache_key );
+
+		if ( is_string( $cached ) ) {
+			return $cached;
 		}
+
+		$dark_data = $this->get_dark_json_data();
+
+		if ( empty( $dark_data ) ) {
+			return '';
+		}
+
+		$theme_json = new \WP_Theme_JSON( $dark_data, 'theme' );
+		$variables  = $theme_json->get_stylesheet( array( 'variables' ), array( 'theme' ) );
+
+		if ( empty( $variables ) ) {
+			return '';
+		}
+
+		$css  = str_replace( ':root{', 'html.dark-mode, body.dark-mode{', $variables ) . "\n";
+		$css .= 'html.dark-mode{color-scheme:dark;}' . "\n";
+
+		set_transient( $cache_key, $css, DAY_IN_SECONDS );
 
 		return $css;
 	}
@@ -158,7 +158,7 @@ class Style_Switcher {
 		}
 
 		echo '<style id="ls-plugin-dark-mode" type="text/css">' . "\n";
-		echo wp_kses_post( $dark_css );
+		echo wp_strip_all_tags( $dark_css ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSS compiled by core WP_Theme_JSON from the theme's own dark.json; tags stripped.
 		echo '</style>' . "\n";
 	}
 
@@ -280,48 +280,6 @@ class Style_Switcher {
 		}
 
 		return 'light';
-	}
-
-	/**
-	 * Merges dark colour tokens from dark.json into theme.json when dark mode is active.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param \WP_Theme_JSON_Data $theme_json Theme JSON data object.
-	 * @return \WP_Theme_JSON_Data Modified theme JSON data object.
-	 */
-	public function merge_dark_mode_theme_json( $theme_json ) {
-		if ( 'dark' !== $this->get_style_preference() ) {
-			return $theme_json;
-		}
-
-		$dark_data = $this->get_dark_json_data();
-
-		if ( ! is_array( $dark_data ) ) {
-			return $theme_json;
-		}
-
-		$overrides = array();
-
-		if ( isset( $dark_data['settings']['custom'] ) && is_array( $dark_data['settings']['custom'] ) ) {
-			$overrides['settings']['custom'] = $dark_data['settings']['custom'];
-		}
-
-		if ( isset( $dark_data['settings']['color'] ) && is_array( $dark_data['settings']['color'] ) ) {
-			$overrides['settings']['color'] = $dark_data['settings']['color'];
-		}
-
-		if ( isset( $dark_data['styles']['color'] ) && is_array( $dark_data['styles']['color'] ) ) {
-			$overrides['styles']['color'] = $dark_data['styles']['color'];
-		}
-
-		if ( empty( $overrides ) ) {
-			return $theme_json;
-		}
-
-		$theme_json->update_with( $overrides );
-
-		return $theme_json;
 	}
 
 	/**
@@ -458,33 +416,5 @@ class Style_Switcher {
 		}
 
 		return trailingslashit( get_stylesheet_directory() ) . 'styles/' . $this->get_default_dark_style_slug() . '.json';
-	}
-
-	/**
-	 * Converts theme.json `settings.custom` values into CSS variable declarations.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param array  $custom_data Custom token data.
-	 * @param string $prefix      Variable name prefix.
-	 * @return string CSS declarations for custom variables.
-	 */
-	private function build_custom_css_variables( $custom_data, $prefix = '--wp--custom' ) {
-		$declarations = '';
-
-		foreach ( $custom_data as $key => $value ) {
-			$sanitized_key = sanitize_key( (string) $key );
-
-			if ( is_array( $value ) ) {
-				$declarations .= $this->build_custom_css_variables( $value, $prefix . '--' . $sanitized_key );
-				continue;
-			}
-
-			if ( is_scalar( $value ) && '' !== (string) $value ) {
-				$declarations .= "\t" . $prefix . '--' . $sanitized_key . ': ' . (string) $value . ";\n";
-			}
-		}
-
-		return $declarations;
 	}
 }
