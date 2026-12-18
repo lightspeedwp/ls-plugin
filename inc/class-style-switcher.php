@@ -96,7 +96,7 @@ class Style_Switcher {
 	 * `var:preset|…` / `var:custom|…` references into valid `var(--wp--…)` CSS.
 	 * Core emits the variables on `:root`; they are re-scoped to
 	 * `html.dark-mode, body.dark-mode` so they only apply when the class is set.
-	 * The result is cached in a transient keyed on the file, theme and WP version.
+	 * The result is cached in a transient keyed on the plugin version, the file, the theme and the WP version.
 	 *
 	 * @since 1.0.0
 	 *
@@ -114,7 +114,7 @@ class Style_Switcher {
 		}
 
 		$cache_key = 'ls_plugin_dark_css_' . md5(
-			$path . '|' . filemtime( $path ) . '|' . get_stylesheet() . '|' . wp_get_theme()->get( 'Version' ) . '|' . get_bloginfo( 'version' )
+			LS_PLUGIN_VERSION . '|' . filemtime( __FILE__ ) . '|' . $path . '|' . filemtime( $path ) . '|' . get_stylesheet() . '|' . wp_get_theme()->get( 'Version' ) . '|' . get_bloginfo( 'version' )
 		);
 		$cached    = get_transient( $cache_key );
 
@@ -128,15 +128,61 @@ class Style_Switcher {
 			return '';
 		}
 
+		$scope      = 'html.dark-mode, body.dark-mode';
 		$theme_json = new \WP_Theme_JSON( $dark_data, 'theme' );
-		$variables  = $theme_json->get_stylesheet( array( 'variables' ), array( 'theme' ) );
+		$variables  = (string) $theme_json->get_stylesheet( array( 'variables' ), array( 'theme' ) );
 
-		if ( empty( $variables ) ) {
+		// Core puts root variables on `:root` (WP 6.6+) or `body` (WP 6.4/6.5); block-level variables
+		// keep their block selector. Scope every rule so nothing applies unless dark mode is on.
+		$css = preg_replace_callback(
+			'/([^{}]+)\{([^{}]*)\}/',
+			static function ( $matches ) use ( $scope ) {
+				$selector = trim( $matches[1] );
+
+				if ( ':root' === $selector || 'body' === $selector ) {
+					return $scope . '{' . $matches[2] . '}';
+				}
+
+				$selectors = preg_split( '/,(?![^(]*\))/', $selector );
+				$selectors = array_map(
+					static function ( $part ) {
+						return 'html.dark-mode ' . trim( $part );
+					},
+					$selectors
+				);
+
+				return implode( ', ', $selectors ) . '{' . $matches[2] . '}';
+			},
+			$variables
+		);
+
+		// The dark variation's own page background and text colour (styles.color). Core resolves
+		// preset and custom references and wraps the rule for the scope.
+		if ( isset( $dark_data['styles']['color'] ) && is_array( $dark_data['styles']['color'] ) ) {
+			$colors_json = new \WP_Theme_JSON(
+				array(
+					'version' => isset( $dark_data['version'] ) ? $dark_data['version'] : 3,
+					'styles'  => array( 'color' => $dark_data['styles']['color'] ),
+				),
+				'theme'
+			);
+			$css        .= $colors_json->get_stylesheet(
+				array( 'styles' ),
+				array( 'theme' ),
+				array(
+					'root_selector'           => $scope,
+					'skip_root_layout_styles' => true,
+				)
+			);
+		}
+
+		$css = trim( (string) $css );
+
+		if ( '' === $css ) {
 			return '';
 		}
 
-		$css  = str_replace( ':root{', 'html.dark-mode, body.dark-mode{', $variables ) . "\n";
-		$css .= 'html.dark-mode{color-scheme:dark;}' . "\n";
+		$css .= "\nhtml.dark-mode{color-scheme:dark;}\n";
 
 		set_transient( $cache_key, $css, DAY_IN_SECONDS );
 
