@@ -41,8 +41,8 @@
 			typeof target === 'number'
 				? target
 				: target.getBoundingClientRect().top +
-				  startY -
-				  getStickyHeaderOffset();
+					startY -
+					getStickyHeaderOffset();
 		const distance = endY - startY;
 		const startTime = performance.now();
 

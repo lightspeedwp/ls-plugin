@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added 93 icons to the `lightspeed` collection, sourced from [Phosphor Icons](https://phosphoricons.com/) (MIT licensed), covering navigation, search, contact, social, content/meta, media, tour/commerce, and site-chrome use cases.
 
 ### Changed
+- Changed the linkable blocks focus style and the style switcher input to drop the deprecated CSS `clip` property; `clip-path` already provides the same clipping in supported browsers. The built CSS in `build/` is updated to match.
 - Changed the `phpcs` and `phpcbf` Composer scripts to use `phpcs.xml.dist` instead of `--standard=WordPress .`.
 - Changed `.gitignore` to ignore `lefthook-local.yml` and `.lefthook-local.yml` for personal hook overrides.
 - Changed the `phpcs:ignore` comment in `inc/class-permalinks.php` to name the correct sniff (`ValidatedSanitizedInput`), and added inline `phpcs:ignore` comments for two known false positives in `src/blocks/search-filter/render.php`. The built copy in `build/` is updated to match.

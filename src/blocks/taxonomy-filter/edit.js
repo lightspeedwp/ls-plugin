@@ -50,23 +50,23 @@ import {
  * The edit function describes the structure of your block in the context of the
  * editor. This represents what the editor will render when the block is used.
  *
- * @param {Object}   root0                                Block edit props.
- * @param {Object}   root0.attributes
- * @param {Function} root0.setAttributes
- * @param {Object}   root0.buttonTextColor
- * @param {Function} root0.setButtonTextColor
- * @param {Object}   root0.buttonBackgroundColor
- * @param {Function} root0.setButtonBackgroundColor
- * @param {Object}   root0.hoverButtonTextColor
- * @param {Function} root0.setHoverButtonTextColor
- * @param {Object}   root0.hoverButtonBackgroundColor
- * @param {Function} root0.setHoverButtonBackgroundColor
- * @param {Object}   root0.activeButtonTextColor
- * @param {Function} root0.setActiveButtonTextColor
- * @param {Object}   root0.activeButtonBackgroundColor
- * @param {Function} root0.setActiveButtonBackgroundColor
- * @param {Object}   root0.style
- * @param {string}   root0.clientId
+ * @param {Object}                 root0                                Block edit props.
+ * @param {Object}                 root0.attributes
+ * @param {function(Object): void} root0.setAttributes
+ * @param {Object}                 root0.buttonTextColor
+ * @param {function(Object): void} root0.setButtonTextColor
+ * @param {Object}                 root0.buttonBackgroundColor
+ * @param {function(Object): void} root0.setButtonBackgroundColor
+ * @param {Object}                 root0.hoverButtonTextColor
+ * @param {function(Object): void} root0.setHoverButtonTextColor
+ * @param {Object}                 root0.hoverButtonBackgroundColor
+ * @param {function(Object): void} root0.setHoverButtonBackgroundColor
+ * @param {Object}                 root0.activeButtonTextColor
+ * @param {function(Object): void} root0.setActiveButtonTextColor
+ * @param {Object}                 root0.activeButtonBackgroundColor
+ * @param {function(Object): void} root0.setActiveButtonBackgroundColor
+ * @param {Object}                 root0.style
+ * @param {string}                 root0.clientId
  * @see https://developer.wordpress.org/block-editor/reference-guides/block-api/block-edit-save/#edit
  *
  * @return {Element} Element to render.
@@ -302,9 +302,8 @@ function Edit( {
 				customActiveButtonBackgroundColor;
 		}
 		if ( buttonBorder?.width ) {
-			blockStyles[
-				'--button-border'
-			] = `${ buttonBorder.width } solid var(--wp--custom--color--button--fill--border, currentColor)`;
+			blockStyles[ '--button-border' ] =
+				`${ buttonBorder.width } solid var(--wp--custom--color--button--fill--border, currentColor)`;
 		}
 		if ( buttonBorderRadius ) {
 			blockStyles[ '--button-border-radius' ] = buttonBorderRadius;
