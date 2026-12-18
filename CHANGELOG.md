@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.0.0] - 2026-11-02
+
+### ⚠️ BREAKING CHANGES
+
+- **Namespaced classes.** All classes in `inc/` are now under the `LS_Plugin\` namespace and the `LS_Plugin_` prefix is gone (for example `LS_Plugin_Carousel` is now `LS_Plugin\Carousel`). The files were renamed to match (for example `class-ls-plugin-icons.php` is now `class-icons.php`). No aliases for the old names are provided, so any custom code or theme that references the old class names or file paths must be updated.
+- **Portfolio and other plugin post types are disabled by default.** Existing sites must enable them under **Settings → LightSpeed → Post Types** after updating, or Portfolio content, its taxonomies and its permalink settings are hidden. See LS-4288.
+- **Back to Top block removed.** The standalone `ls-plugin/back-to-top` block no longer exists. Back to Top is now a variation of the `core/button` block, and content that used the old block must be re-created with the Button variation.
+
+See [docs/migrating-to-1.0.md](docs/migrating-to-1.0.md) for upgrade steps.
+
 ### Added
 - Added Sentry error reporting (LSA-255). This plugin is now the single owner of the Sentry PHP SDK (`sentry/sentry`), so nothing is reported twice, and the theme needs no Sentry code: the plugin also tags events with the active theme (`theme` and `theme.version`, set on `after_setup_theme`), so switching the theme off never stops error reporting. The setup matches the Sentry module in `sd-enhancements-2026`, so agency sites report alike. `inc/class-sentry.php` starts Sentry from `ls-plugin.php` only when a `SENTRY_DSN` constant (for example in `wp-config.php`) or environment variable is set and the SDK is installed in `vendor/`; without both it does nothing, so local sites and CI are unaffected. The DSN is never stored in the repository. Events carry the environment (from `WP_ENVIRONMENT_TYPE`), the release `ls-plugin@<version>` and the tags `component: ls-plugin` and `plugin.version`. Minimal data is sent, using the SDK's `data_collection` settings: no user details or IP address, no request or response bodies, no cookies, no auth headers or nonces, no stack frame variables (function arguments), and no password, token, key, nonce or email values in the request URL, the query string or the `Referer` header. Notices and deprecations (`E_NOTICE`, `E_USER_NOTICE`, `E_DEPRECATED`, `E_USER_DEPRECATED`) are ignored. `composer.json` now sets `config.platform.php` to 8.0.30 so dependencies stay installable on the plugin's minimum PHP version. See [#32](https://github.com/lightspeedwp/ls-plugin/pull/32).
 - Added Google Analytics 4 event tracking, written in code and sent through the `gtag()` function Site Kit already loads (no Google Tag Manager). It sends `consultation_submit`, `contact_submit`, `website_brief_submit` and `newsletter_subscribe` when the matching Gravity Forms form is submitted, `consultation_cta_click` (with the CTA location) when a consultation CTA is clicked, and `portfolio_read` once per case-study view after about 30 seconds with the tab visible or half the page scrolled. No form field values are sent. Nothing is sent when `gtag()` is not available (for example for logged-in users, whom Site Kit does not track), and consent is left to Site Kit's consent mode settings. Forms are matched by title, so it works on every environment. Return `false` from the `ls_plugin_analytics_events_enabled` filter to switch it off. The events are listed in `docs/analytics-events.md`. See LSA-235 and [#33](https://github.com/lightspeedwp/ls-plugin/pull/33).
@@ -90,5 +102,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-[Unreleased]: https://github.com/lightspeedwp/ls-plugin/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/lightspeedwp/ls-plugin/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/lightspeedwp/ls-plugin/releases/tag/v1.0.0
 [0.1.0]: https://github.com/lightspeedwp/ls-plugin/releases/tag/v0.1.0
