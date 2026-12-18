@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.2] - 2026-12-18
+
+### Changed
+- Changed `composer.lock` to be committed (it was gitignored) and regenerated it for `sentry/sentry` ^5.0, so the hosting deploy tool can install `vendor/` (including Sentry) at build time. Added `.lightspeed/deploy.yml` to leave development folders (`.agents/`, `.claude/`, `.specify/`, `docs/`) and `.coderabbit.yml` out of the deployed plugin. No functional change. See LSA-186.
+
+---
+
 ## [1.0.1] - 2026-12-18
 
 ### Added
