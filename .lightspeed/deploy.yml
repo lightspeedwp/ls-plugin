@@ -1,0 +1,5 @@
+exclude:
+  - .agents/
+  - .claude/
+  - .specify/
+  - .coderabbit.yml
