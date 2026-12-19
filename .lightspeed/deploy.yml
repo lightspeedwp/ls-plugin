@@ -2,5 +2,4 @@ exclude:
   - .agents/
   - .claude/
   - .specify/
-  - docs/
   - .coderabbit.yml

@@ -216,20 +216,29 @@ class Sentry {
 	}
 
 	/**
-	 * Whether a Sentry client is already running.
+	 * Whether a Sentry client that can send events is already running.
 	 *
 	 * SDK 4 returns null from its hub when no client is bound. SDK 5 removed the hub and returns a
 	 * no-op client instead. Both are handled, so a `sentry/sentry` bump between majors, or another
 	 * plugin loading its own copy of the SDK first, can never cause a fatal error here.
 	 *
-	 * @return bool True when a real client is already bound.
+	 * A client that was started without a DSN sends nothing, so it does not count as started and
+	 * this plugin starts its own.
+	 *
+	 * @return bool True when a real client with a DSN is already bound.
 	 */
 	private static function is_started() {
 		if ( method_exists( 'Sentry\SentrySdk', 'getCurrentHub' ) ) {
-			return null !== \Sentry\SentrySdk::getCurrentHub()->getClient();
+			$client = \Sentry\SentrySdk::getCurrentHub()->getClient();
+		} else {
+			$client = \Sentry\SentrySdk::getClient();
 		}
 
-		return ! ( \Sentry\SentrySdk::getClient() instanceof \Sentry\NoOpClient );
+		if ( null === $client || $client instanceof \Sentry\NoOpClient ) {
+			return false;
+		}
+
+		return null !== $client->getOptions()->getDsn();
 	}
 
 	/**
