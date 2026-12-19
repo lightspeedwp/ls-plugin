@@ -26,7 +26,6 @@
 	 */
 	const send = ( name, params = {} ) => {
 		if ( config.debug && window.console ) {
-			// eslint-disable-next-line no-console
 			window.console.info( '[ls-plugin analytics]', name, params );
 		}
 
@@ -52,7 +51,7 @@
 				window.sessionStorage.getItem( storagePrefix + name )
 			);
 			return last > 0 && Date.now() - last < windowMs;
-		} catch ( error ) {
+		} catch {
 			return false;
 		}
 	};
@@ -78,7 +77,7 @@
 
 		try {
 			window.sessionStorage.setItem( storagePrefix + name, Date.now() );
-		} catch ( error ) {
+		} catch {
 			// Storage is not available. The event was already sent.
 		}
 	};
@@ -247,7 +246,7 @@
 			}
 			sent = true;
 			window.clearInterval( timer );
-			window.removeEventListener( 'scroll', onScroll ); // eslint-disable-line no-use-before-define
+			window.removeEventListener( 'scroll', onScroll );
 			send( 'portfolio_read', {
 				project: settings.slug,
 				read_trigger: trigger,

@@ -20,10 +20,10 @@ import { useSelect } from '@wordpress/data';
 /**
  * Edit component for the carousel block.
  *
- * @param {Object}   props               Block props.
- * @param {Object}   props.attributes    Block attributes.
- * @param {Function} props.setAttributes Function to set attributes.
- * @param {string}   props.clientId      Block client ID.
+ * @param {Object}                 props               Block props.
+ * @param {Object}                 props.attributes    Block attributes.
+ * @param {function(Object): void} props.setAttributes Function to set attributes.
+ * @param {string}                 props.clientId      Block client ID.
  * @return {Element} Element to render.
  */
 export default function Edit( { attributes, setAttributes, clientId } ) {
@@ -179,7 +179,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 																		value,
 																		10
 																	),
-														  }
+															}
 														: bp
 											);
 										setAttributes( {
@@ -206,7 +206,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 																...bp,
 																slidesToShow:
 																	value,
-														  }
+															}
 														: bp
 											);
 										setAttributes( {

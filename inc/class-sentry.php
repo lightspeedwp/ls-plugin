@@ -69,7 +69,7 @@ class Sentry {
 		}
 
 		// Another plugin has already started Sentry: do not start a second client.
-		if ( null !== \Sentry\SentrySdk::getCurrentHub()->getClient() ) {
+		if ( self::is_started() ) {
 			return false;
 		}
 
@@ -80,7 +80,7 @@ class Sentry {
 			return false;
 		}
 
-		\Sentry\configureScope(
+		self::configure_scope(
 			static function ( \Sentry\State\Scope $scope ) {
 				$scope->setTag( 'component', self::COMPONENT );
 				$scope->setTag( 'plugin.version', LS_PLUGIN_VERSION );
@@ -106,7 +106,7 @@ class Sentry {
 		$name    = (string) $theme->get_stylesheet();
 		$version = (string) $theme->get( 'Version' );
 
-		\Sentry\configureScope(
+		self::configure_scope(
 			static function ( \Sentry\State\Scope $scope ) use ( $name, $version ) {
 				$scope->setTag( 'theme', '' !== $name ? $name : 'unknown' );
 				$scope->setTag( 'theme.version', '' !== $version ? $version : 'unknown' );
@@ -213,5 +213,49 @@ class Sentry {
 		}
 
 		return class_exists( '\Sentry\SentrySdk' ) && class_exists( '\Sentry\DataCollection\DataCollectionOptions' );
+	}
+
+	/**
+	 * Whether a Sentry client that can send events is already running.
+	 *
+	 * SDK 4 returns null from its hub when no client is bound. SDK 5 removed the hub and returns a
+	 * no-op client instead. Both are handled, so a `sentry/sentry` bump between majors, or another
+	 * plugin loading its own copy of the SDK first, can never cause a fatal error here.
+	 *
+	 * A client that was started without a DSN sends nothing, so it does not count as started and
+	 * this plugin starts its own.
+	 *
+	 * @return bool True when a real client with a DSN is already bound.
+	 */
+	private static function is_started() {
+		if ( method_exists( 'Sentry\SentrySdk', 'getCurrentHub' ) ) {
+			$client = \Sentry\SentrySdk::getCurrentHub()->getClient();
+		} else {
+			$client = \Sentry\SentrySdk::getClient();
+		}
+
+		if ( null === $client || $client instanceof \Sentry\NoOpClient ) {
+			return false;
+		}
+
+		return null !== $client->getOptions()->getDsn();
+	}
+
+	/**
+	 * Changes the scope that events are sent with.
+	 *
+	 * SDK 4 calls this `configureScope()`, SDK 5 calls it `configureIsolationScope()`. The callback
+	 * receives a `\Sentry\State\Scope` in both.
+	 *
+	 * @param callable $callback Receives the scope to change.
+	 * @return void
+	 */
+	private static function configure_scope( callable $callback ) {
+		if ( function_exists( 'Sentry\configureScope' ) ) {
+			\Sentry\configureScope( $callback );
+			return;
+		}
+
+		\Sentry\configureIsolationScope( $callback );
 	}
 }

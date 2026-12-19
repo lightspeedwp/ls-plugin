@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.3] - 2026-12-19
+
+### Changed
+- Changed the linkable blocks focus style and the style switcher input to drop the deprecated CSS `clip` property; `clip-path` already provides the same clipping in supported browsers. The built CSS in `build/` is updated to match.
+
+### Fixed
+- Fixed a fatal error (`Call to undefined method Sentry\SentrySdk::getCurrentHub()`) that crashed the site on load when Sentry error reporting was active. `sentry/sentry` 5 removed `getCurrentHub()` and `configureScope()`, which `inc/class-sentry.php` called. The Sentry class now works with Sentry SDK 4 and 5, so a dependency bump between those majors, or another plugin loading its own SDK first, cannot crash the site. Also commits `composer.lock` (it was ignored, so the hosting deploy tool refused every release) and adds `.lightspeed/deploy.yml` to keep development folders out of the deployed plugin (`docs/` stays, because `readme.txt` points to it). A Sentry client that another plugin started without a DSN no longer stops this plugin from starting its own. See LSA-255 and LSA-186.
+
+---
+
 ## [1.0.2] - 2026-12-18
 
 ### Changed
@@ -120,5 +130,6 @@ See [docs/migrating-to-1.0.md](docs/migrating-to-1.0.md) for upgrade steps.
 ---
 
 [Unreleased]: https://github.com/lightspeedwp/ls-plugin/compare/v1.0.0...HEAD
+[1.0.3]: https://github.com/lightspeedwp/ls-plugin/releases/tag/v1.0.3
 [1.0.0]: https://github.com/lightspeedwp/ls-plugin/releases/tag/v1.0.0
 [0.1.0]: https://github.com/lightspeedwp/ls-plugin/releases/tag/v0.1.0

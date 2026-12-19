@@ -22,9 +22,8 @@ store( 'lsPluginTaxonomyFilter', {
 			const url = ref.value;
 
 			// Dynamically import router only when needed.
-			const { actions: routerActions } = yield import(
-				'@wordpress/interactivity-router'
-			);
+			const { actions: routerActions } =
+				yield import( '@wordpress/interactivity-router' );
 
 			yield routerActions.navigate( url );
 		},
